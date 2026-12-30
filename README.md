@@ -43,7 +43,13 @@ ai-memory install-hooks --agent  claude-code --apply \
 
 Repeat with `--client codex` / `--agent codex`, `opencode`, `gemini-cli`, `cursor` and so on for each agent. Any other MCP client can use the streamable HTTP endpoint `https://<your-app>.up.railway.app/mcp` with an `Authorization: Bearer <token>` header.
 
-**Teammates.** The generated token is the root credential. For a team, give each person their own key with `ai-memory user` / `ai-memory api-key` (see `docs/users.md` upstream) so writes are attributed and keys can be revoked one at a time.
+**Teammates.** The generated token is the root credential. For a team, give each person their own key, so writes are attributed and keys can be revoked one at a time:
+
+1. Add the variable `AI_MEMORY_AUTH__TOKEN_PEPPER` with a long random value (`openssl rand -hex 32`) and redeploy. Personal keys need it. Keep it: changing it invalidates every key.
+2. Create an owner first with `ai-memory user add-human --username you --role root`. The server refuses to restart if it has people with passwords and none of them is root.
+3. Add people with `ai-memory user add-human` and give them keys with `ai-memory api-key add` (see `docs/users.md` upstream).
+
+Once the first person exists, the wiki at `/web` asks for a username and password instead of the token.
 
 **Better summaries and search.** Without an LLM, ai-memory uses full-text search and rule-based session summaries, which already work. To add LLM consolidation, set for example `AI_MEMORY_LLM_PROVIDER=anthropic` and `ANTHROPIC_API_KEY`, or `AI_MEMORY_LLM_PROVIDER=openai-compat` with `AI_MEMORY_LLM_BASE_URL=https://openrouter.ai/api/v1`, `AI_MEMORY_LLM_MODEL` and `LLM_API_KEY`. For hybrid vector search add `AI_MEMORY_EMBEDDING_PROVIDER=openai` and `OPENAI_API_KEY`.
 
@@ -52,6 +58,8 @@ Repeat with `--client codex` / `--agent codex`, `opencode`, `gemini-cli`, `curso
 **Private network.** Agents running in the same Railway project can use `http://${{AI Memory.RAILWAY_PRIVATE_DOMAIN}}:49374` with the same token. That traffic isn't billed as egress.
 
 **Backups.** Everything is in the volume at `/data`: `wiki/` is a git repository you can push to a private remote, and `db/` holds the SQLite indexes (see `docs/backup.md` upstream).
+
+**Upgrading.** This template runs ai-memory 3.8.4. To upgrade an older deploy, back up the volume in Railway first, then change the image tag on the service to `akitaonrails/ai-memory:3.8.4`. The database is migrated on start and older versions refuse to open it afterwards, so restoring the backup is the only way back. If you restore ai-memory backup files made by someone else, upgrade first: 3.4.3 closed a hole there.
 
 ## Why Deploy AI Memory Server on Railway?
 
